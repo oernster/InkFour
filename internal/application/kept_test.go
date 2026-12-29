@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"remarkablepro-common/application/gamedesk"
 	"remarkablepro-common/application/notebook"
 	"remarkablepro-common/domain/gameclock"
 	"remarkablepro-common/domain/played"
@@ -30,14 +31,14 @@ func TestWhatIsKept(t *testing.T) {
 	}
 	k.State.Err = errDisk
 	k.Restart()
-	if k.Page() != Front || k.Note() == "" {
+	if k.Page() != gamedesk.Front || k.Note() == "" {
 		t.Error("nothing says that the state could not be read")
 	}
 	k.State.Err = nil
-	k.State.State = State{Page: Replay, Game: 44, Look: 9, List: -4, Setup: Setup{Clock: gameclock.Setting{Kind: 3}}}
+	k.State.State = State{State: gamedesk.State{Page: gamedesk.Replay, Game: 44, Look: 9, List: -4}, Setup: Setup{Clock: gameclock.Setting{Kind: 3}}}
 	k.State.State.Setup.Seats[0].Player = 77
 	k.Restart()
-	if k.Page() != Front || k.Look() != Walnut || on(k.Setup().Sizes) != "7 x 6" {
+	if k.Page() != gamedesk.Front || k.Look() != Walnut || on(k.Setup().Sizes) != "7 x 6" {
 		t.Error("a state of nonsense is taken as it is")
 	}
 	good := Setup{Size: four.Standard, Seats: [2]played.Seat{{Player: 77}, {Player: 2}}, Clock: gameclock.Setting{Kind: gameclock.Move, Base: 7}}

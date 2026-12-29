@@ -14,13 +14,13 @@ import (
 	"remarkablepro-common/infrastructure/awake"
 	"remarkablepro-common/infrastructure/launch"
 	"remarkablepro-common/ui/canvas"
+	"remarkablepro-common/ui/gameloop"
 	"remarkablepro-common/ui/screens"
 
 	"inkfour"
 	"inkfour/internal/application"
 	"inkfour/internal/infrastructure/kept"
 	"inkfour/internal/ui/look"
-	"inkfour/internal/ui/loop"
 	"inkfour/internal/ui/paint"
 )
 
@@ -61,8 +61,8 @@ func run() int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
-	loop.New(loop.Tablet{
+	gameloop.New(gameloop.Tablet{
 		Screen: session.Screen, Log: log, After: time.After, Awake: awake.New(appName, log).Hold, Info: info,
-	}, desk, paint.New(fonts, art, info.About), application.NewThinker(now).Think).Run(ctx)
+	}, paint.New(fonts, art, info.About).App(desk, application.NewThinker(now).Think)).Run(ctx)
 	return 0
 }

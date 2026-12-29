@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"remarkablepro-common/application/gamedesk"
+	tap "remarkablepro-common/application/gamedesk/sample"
 	"remarkablepro-common/domain/surface"
 	"remarkablepro-common/infrastructure/qtfb"
 	"remarkablepro-common/ui/canvas"
@@ -67,7 +69,7 @@ func BenchmarkPages(b *testing.B) {
 func BenchmarkMoves(b *testing.B) {
 	for l := range search.Levels {
 		k := sample.New()
-		k.Chooses(sample.Tap(application.SeatMachine, 1), sample.Tap(application.SeatLevel, int(search.Levels)+int(l)))
+		k.Chooses(tap.On(gamedesk.SeatMachine, 1), tap.On(gamedesk.SeatLevel, int(search.Levels)+int(l)))
 		k.Drops("4")
 		job, ok := k.Job()
 		if !ok || job.Level != l {

@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"remarkablepro-common/application/gamedesk"
+	kit "remarkablepro-common/application/gamedesk/sample"
 	"remarkablepro-common/domain/gameclock"
 
 	. "inkfour/internal/application"
@@ -12,9 +14,9 @@ import (
 	"inkfour/internal/domain/search"
 )
 
-func against(level search.Level, taps ...[2]int) *sample.Kit {
+func against(level search.Level, taps ...kit.Tap) *sample.Kit {
 	k := sample.New()
-	k.Chooses(append([][2]int{tap(SeatMachine, 1), tap(SeatLevel, int(search.Levels)+int(level))}, taps...)...)
+	k.Chooses(append([]kit.Tap{tap(gamedesk.SeatMachine, 1), tap(gamedesk.SeatLevel, int(search.Levels)+int(level))}, taps...)...)
 	return k
 }
 
@@ -27,11 +29,11 @@ func TestAnswersThatComeLateOrFail(t *testing.T) {
 	}
 	k.Drops("4")
 	says(t, k, "The computer is thinking.")
-	has(t, k, true, MoveNow, TakeBack)
-	has(t, k, false, TryMove)
+	has(t, k, true, gamedesk.MoveNow, gamedesk.TakeBack)
+	has(t, k, false, gamedesk.TryMove)
 	k.Do(Column, 3)
 	old, _ := k.Job()
-	k.Do(TakeBack, 0)
+	k.Do(gamedesk.TakeBack, 0)
 	k.Took(old, 2, nil)
 	text(t, k, "")
 	k.Drops("5")
@@ -43,7 +45,7 @@ func TestAnswersThatComeLateOrFail(t *testing.T) {
 	if _, ok := k.Job(); ok {
 		t.Error("it goes on after a fault")
 	}
-	k.Do(TryAgain, 0)
+	k.Do(gamedesk.TryAgain, 0)
 	k.Took(now, 2, nil)
 	text(t, k, "5")
 	next, ok := k.Job()
@@ -54,18 +56,18 @@ func TestAnswersThatComeLateOrFail(t *testing.T) {
 	says(t, k, "could not be saved")
 	k.Took(next, 2, nil)
 	text(t, k, "53")
-	k.Do(Resign, 0)
+	k.Do(gamedesk.Resign, 0)
 	says(t, k, "Computer then wins")
-	k.Do(Yes, 0)
+	k.Do(gamedesk.Yes, 0)
 	if key := k.Table().Key; k.Ends().Winner != 1 || !strings.Contains(key, "change no rating") {
 		t.Errorf("resigned: %+v, %q", k.Ends(), key)
 	}
 	k.Drops("4")
-	k.Do(Rematch, 0)
+	k.Do(gamedesk.Rematch, 0)
 	if k.Table().Plates[1].Under != "Beginner" {
 		t.Error("the plate does not say how well it plays")
 	}
-	k.Do(Resign, 0)
+	k.Do(gamedesk.Resign, 0)
 	if _, ok := k.Job(); ok {
 		t.Error("it thinks while something is asked")
 	}
@@ -106,12 +108,12 @@ func TestTheSameGameAgain(t *testing.T) {
 func TestTheTimeAMoveHas(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
-		taps []([2]int)
+		taps []kit.Tap
 		want time.Duration
 	}{
 		{nil, 12 * time.Second},
-		{[][2]int{tap(SetClock, int(gameclock.Move)), tap(SetBase, 0), tap(SetBase, 0), tap(SetBase, 0)}, 5 * time.Second},
-		{[][2]int{tap(SetClock, int(gameclock.Total)), tap(SetBase, 0), tap(SetBase, 0), tap(SetBase, 0), tap(SetBase, 0)}, time.Minute / 8},
+		{[]kit.Tap{tap(SetClock, int(gameclock.Move)), tap(SetBase, 0), tap(SetBase, 0), tap(SetBase, 0)}, 5 * time.Second},
+		{[]kit.Tap{tap(SetClock, int(gameclock.Total)), tap(SetBase, 0), tap(SetBase, 0), tap(SetBase, 0), tap(SetBase, 0)}, time.Minute / 8},
 	} {
 		k := against(search.Expert, c.taps...)
 		k.Drops("4")

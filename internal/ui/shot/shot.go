@@ -3,72 +3,46 @@
 package shot
 
 import (
-	"image"
 	"time"
 
+	"remarkablepro-common/application/gamedesk"
+	tap "remarkablepro-common/application/gamedesk/sample"
 	"remarkablepro-common/domain/gameclock"
 	"remarkablepro-common/domain/ink"
-	"remarkablepro-common/domain/surface"
-	"remarkablepro-common/ui/atlas/shots"
-	"remarkablepro-common/ui/screens"
+	byhand "remarkablepro-common/ui/atlas/shots"
+	"remarkablepro-common/ui/gameroom/shots"
 
 	"inkfour/internal/application"
 	"inkfour/internal/application/sample"
-	"inkfour/internal/ui/paint"
 )
 
 // Middle is a game in the middle of it.
 const Middle = "443525364"
 
-// Sample is a page: its name with a desk that shows it. Menu is one with the corner menu open.
-type Sample struct {
-	Name string
-	Desk *application.Desk
-	Menu bool
-}
-
-// Draw is the page as a painter draws it.
-func (s Sample) Draw(p *paint.Painter) paint.Drawn {
-	d := p.Page(s.Desk)
-	if s.Menu {
-		d.Frame = p.Menu([]string{screens.BackLabel, "About", "Licence", screens.CloseLabel(application.Name)}).Menu(d.Frame)
-	}
-	return d
-}
-
-// Each draws samples in both layouts, one after another, for keep to take under a name.
-func Each(of []Sample, by paint.Painters, keep func(name string, img *image.RGBA) error) error {
-	for _, l := range []surface.Layout{surface.Landscape, surface.Portrait} {
-		for _, s := range of {
-			if err := keep(s.Name+"-"+string(l), s.Draw(by.For(l)).Frame); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
+// Sample is a page with a desk that shows it.
+type Sample = shots.Shot[*application.Desk]
 
 // written is a name by hand.
-var written = shots.ByHand("player three")
+var written = byhand.ByHand("player three")
 
-type taps = [][2]int
+type taps = []tap.Tap
 
 var (
 	against = func(level int) taps {
-		return taps{sample.Tap(application.SeatMachine, 1), sample.Tap(application.SeatLevel, 4+level)}
+		return taps{tap.On(gamedesk.SeatMachine, 1), tap.On(gamedesk.SeatLevel, 4+level)}
 	}
-	alone   = taps{sample.Tap(application.SeatNamed, 1), sample.Tap(application.SetSize, 2), sample.Tap(application.SetKind, 0)}
-	small   = taps{sample.Tap(application.SeatNamed, 0), sample.Tap(application.SeatGuest, 1), sample.Tap(application.SetSize, 0), sample.Tap(application.SetKind, 0)}
-	counted = append(alone[:2:2], sample.Tap(application.SetKind, 1))
+	alone   = taps{tap.On(gamedesk.SeatNamed, 1), tap.On(application.SetSize, 2), tap.On(application.SetKind, 0)}
+	small   = taps{tap.On(gamedesk.SeatNamed, 0), tap.On(gamedesk.SeatGuest, 1), tap.On(application.SetSize, 0), tap.On(application.SetKind, 0)}
+	counted = append(alone[:2:2], tap.On(application.SetKind, 1))
 )
 
 func who(seat, player int) taps {
-	return taps{sample.Tap(application.SeatAnother, seat), sample.Tap(application.OpenPlayer, player)}
+	return taps{tap.On(gamedesk.SeatAnother, seat), tap.On(gamedesk.OpenPlayer, player)}
 }
 
-func does(k *sample.Kit, of ...[2]int) *sample.Kit {
+func does(k *sample.Kit, of ...tap.Tap) *sample.Kit {
 	for _, t := range of {
-		k.Do(application.Act(t[0]), t[1])
+		k.Do(t.Do, t.At)
 	}
 	return k
 }
@@ -100,11 +74,11 @@ func answered(k *sample.Kit, moves string) *sample.Kit {
 // Added is a kit with two more players, one of them with a name by hand.
 func added() *sample.Kit {
 	k := sample.New()
-	does(k, sample.Tap(application.AddPlayer, 0))
+	does(k, tap.On(gamedesk.AddPlayer, 0))
 	k.Named(written)
-	does(k, sample.Tap(application.KeepName, 0), sample.Tap(application.AddPlayer, 0))
+	does(k, tap.On(gamedesk.KeepName, 0), tap.On(gamedesk.AddPlayer, 0))
 	k.Named(ink.Words{Typed: "Player 4"})
-	return does(k, sample.Tap(application.KeepName, 0))
+	return does(k, tap.On(gamedesk.KeepName, 0))
 }
 
 // Kept is a kit with games of every kind behind it, the last an unfinished one.
@@ -129,11 +103,11 @@ func Kept() *sample.Kit {
 // All are the pages in the order they were drawn in.
 func All() []Sample {
 	const plain, contrast = int(application.Plain), int(application.HighContrast)
-	first := append(taps{sample.Tap(application.SetStarts, 1)}, sample.Tap(application.SeatMachine, 1), sample.Tap(application.SeatLevel, 5))
-	timed := taps{sample.Tap(application.SetKind, 1), sample.Tap(application.SetClock, int(gameclock.Total))}
+	first := append(taps{tap.On(application.SetStarts, 1)}, tap.On(gamedesk.SeatMachine, 1), tap.On(gamedesk.SeatLevel, 5))
+	timed := taps{tap.On(application.SetKind, 1), tap.On(application.SetClock, int(gameclock.Total))}
 	clocks := func() *sample.Kit {
-		k := fresh("1122335", taps{sample.Tap(application.SetKind, 1)})
-		starts(does(k, sample.Tap(application.SetLook, plain)), "", timed)
+		k := fresh("1122335", taps{tap.On(application.SetKind, 1)})
+		starts(does(k, tap.On(gamedesk.SetLook, plain)), "", timed)
 		for _, c := range "443534" {
 			k.Passes(25 * time.Second)
 			k.Drops(string(c))
@@ -141,45 +115,45 @@ func All() []Sample {
 		return k
 	}
 	thinks := func() *sample.Kit { return answered(fresh("", first), "4453") }
-	at := func(k *sample.Kit, of ...[2]int) *application.Desk { return does(k, of...).Desk }
-	new := func(of ...[2]int) *application.Desk {
-		return at(sample.New(), append(taps{sample.Tap(application.GoNew, 0)}, of...)...)
+	at := func(k *sample.Kit, of ...tap.Tap) *application.Desk { return does(k, of...).Desk }
+	new := func(of ...tap.Tap) *application.Desk {
+		return at(sample.New(), append(taps{tap.On(gamedesk.GoNew, 0)}, of...)...)
 	}
-	name := func() *sample.Kit { return does(sample.New(), sample.Tap(application.AddPlayer, 0)) }
+	name := func() *sample.Kit { return does(sample.New(), tap.On(gamedesk.AddPlayer, 0)) }
 	hand, keys := name(), name()
 	hand.Named(written)
-	keys.Do(application.TypeName, 0)
+	keys.Do(gamedesk.TypeName, 0)
 	keys.Named(ink.Words{Typed: "Player 3"})
 	replay := func() *sample.Kit {
 		k := fresh("34211432145364")
-		return does(k, sample.Tap(application.GoHome, 0), sample.Tap(application.OpenGame, k.Last().ID), sample.Tap(application.Step, 10))
+		return does(k, tap.On(gamedesk.GoHome, 0), tap.On(gamedesk.OpenGame, k.Last().ID), tap.On(gamedesk.Step, 10))
 	}
 	return []Sample{
-		{Name: "front", Desk: at(Kept(), sample.Tap(application.GoHome, 0))},
+		{Name: "front", Desk: at(Kept(), tap.On(gamedesk.GoHome, 0))},
 		{Name: "new-game", Desk: new()},
-		{Name: "new-computer", Desk: new(sample.Tap(application.SeatMachine, 1), sample.Tap(application.SeatLevel, 5), sample.Tap(application.SetStarts, 2))},
-		{Name: "new-refused", Desk: new(sample.Tap(application.SeatGuest, 1), sample.Tap(application.SetClock, int(gameclock.Increment)), sample.Tap(application.SetKind, 1))},
+		{Name: "new-computer", Desk: new(tap.On(gamedesk.SeatMachine, 1), tap.On(gamedesk.SeatLevel, 5), tap.On(application.SetStarts, 2))},
+		{Name: "new-refused", Desk: new(tap.On(gamedesk.SeatGuest, 1), tap.On(application.SetClock, int(gameclock.Increment)), tap.On(application.SetKind, 1))},
 		{Name: "game", Desk: fresh(Middle).Desk},
-		{Name: "look-first", Desk: at(fresh(Middle), sample.Tap(application.Column, 0))},
+		{Name: "look-first", Desk: at(fresh(Middle), tap.On(application.Column, 0))},
 		{Name: "computer", Desk: thinks().Desk},
 		{Name: "clocks", Desk: clocks().Desk},
 		{Name: "won", Desk: fresh("34211432145364").Desk},
-		{Name: "agree", Desk: at(fresh(Middle), sample.Tap(application.TakeBack, 0))},
+		{Name: "agree", Desk: at(fresh(Middle), tap.On(gamedesk.TakeBack, 0))},
 		{Name: "trying", Desk: at(tries(fresh(Middle), "136"))},
-		{Name: "paused", Desk: at(clocks(), sample.Tap(application.Pause, 0))},
-		{Name: "resign", Desk: at(fresh(Middle), sample.Tap(application.Resign, 0))},
-		{Name: "eight", Desk: at(fresh("7531665475684346", taps{sample.Tap(application.SetSize, 3)}), sample.Tap(application.SetLook, contrast))},
-		{Name: "five", Desk: fresh("33224", taps{sample.Tap(application.SetSize, 0)}).Desk},
-		{Name: "games", Desk: at(Kept(), sample.Tap(application.GoGames, 0))},
+		{Name: "paused", Desk: at(clocks(), tap.On(gamedesk.Pause, 0))},
+		{Name: "resign", Desk: at(fresh(Middle), tap.On(gamedesk.Resign, 0))},
+		{Name: "eight", Desk: at(fresh("7531665475684346", taps{tap.On(application.SetSize, 3)}), tap.On(gamedesk.SetLook, contrast))},
+		{Name: "five", Desk: fresh("33224", taps{tap.On(application.SetSize, 0)}).Desk},
+		{Name: "games", Desk: at(Kept(), tap.On(gamedesk.GoGames, 0))},
 		{Name: "replay", Desk: replay().Desk},
-		{Name: "players", Desk: at(Kept(), sample.Tap(application.GoPlayers, 0))},
-		{Name: "player", Desk: at(Kept(), sample.Tap(application.GoPlayers, 0), sample.Tap(application.OpenPlayer, 1))},
-		{Name: "equipment", Desk: at(sample.New(), sample.Tap(application.GoEquipment, 0))},
-		{Name: "how-1", Desk: at(sample.New(), sample.Tap(application.GoHow, 0))},
-		{Name: "how-2", Desk: at(sample.New(), sample.Tap(application.GoHow, 0), sample.Tap(application.Turn, 1))},
-		{Name: "how-3", Desk: at(sample.New(), sample.Tap(application.GoHow, 0), sample.Tap(application.Turn, 2))},
-		{Name: "how-4", Desk: at(sample.New(), sample.Tap(application.GoHow, 0), sample.Tap(application.Turn, 3))},
-		{Name: "full", Desk: at(fresh("444444"), sample.Tap(application.Column, 3))},
+		{Name: "players", Desk: at(Kept(), tap.On(gamedesk.GoPlayers, 0))},
+		{Name: "player", Desk: at(Kept(), tap.On(gamedesk.GoPlayers, 0), tap.On(gamedesk.OpenPlayer, 1))},
+		{Name: "equipment", Desk: at(sample.New(), tap.On(gamedesk.GoLooks, 0))},
+		{Name: "how-1", Desk: at(sample.New(), tap.On(gamedesk.GoHow, 0))},
+		{Name: "how-2", Desk: at(sample.New(), tap.On(gamedesk.GoHow, 0), tap.On(gamedesk.Turn, 1))},
+		{Name: "how-3", Desk: at(sample.New(), tap.On(gamedesk.GoHow, 0), tap.On(gamedesk.Turn, 2))},
+		{Name: "how-4", Desk: at(sample.New(), tap.On(gamedesk.GoHow, 0), tap.On(gamedesk.Turn, 3))},
+		{Name: "full", Desk: at(fresh("444444"), tap.On(application.Column, 3))},
 		{Name: "menu", Desk: fresh(Middle).Desk, Menu: true},
 		{Name: "name", Desk: hand.Desk},
 		{Name: "name-typed", Desk: keys.Desk},
@@ -188,7 +162,7 @@ func All() []Sample {
 }
 
 func tries(k *sample.Kit, moves string) *sample.Kit {
-	does(k, sample.Tap(application.TryMove, 0))
+	does(k, tap.On(gamedesk.TryMove, 0))
 	for _, c := range moves {
 		k.Do(application.Column, int(c-'1'))
 	}

@@ -2,10 +2,9 @@ package application
 
 import (
 	"fmt"
-	"time"
 
+	"remarkablepro-common/application/gamedesk"
 	"remarkablepro-common/domain/gameclock"
-	"remarkablepro-common/domain/ink"
 	"remarkablepro-common/domain/played"
 
 	"inkfour/internal/domain/four"
@@ -13,15 +12,9 @@ import (
 )
 
 // sets answers a tap on the page of a new game.
-func (t *Desk) sets(a Act, at int) {
+func (t *Desk) sets(a gamedesk.Act, at int) {
 	s := &t.s.Setup
 	switch a {
-	case SeatNamed, SeatGuest, SeatMachine:
-		s.Seats[at].Who = map[Act]played.Sitter{SeatNamed: played.Named, SeatGuest: played.Guest, SeatMachine: played.Machine}[a]
-	case SeatAnother:
-		t.picks, t.s.Page, t.s.List = at, Players, 0
-	case SeatLevel:
-		s.Seats[at/int(search.Levels)].Level = at % int(search.Levels)
 	case SetSize:
 		s.Size = four.Sizes[at]
 	case SetStarts:
@@ -36,53 +29,31 @@ func (t *Desk) sets(a Act, at int) {
 		s.Kind = Kind(at)
 	case LookFirst:
 		t.s.Straight = !t.s.Straight
-	case Start:
-		if s.Stands() != "" {
+	case gamedesk.Start:
+		if s.stands() != "" {
 			return
 		}
 		g := Game{Start: played.Start[Set]{
-			Set: Set{Size: s.Size}, Seats: s.Seats[:], Starter: s.Starts, Clock: s.Clock, Rated: s.Kind != Casual, Match: s.Kind == Match,
+			Set: Set{Size: s.Size, Solver: search.Version}, Seats: gamedesk.Taken(s.Seats[:]), Starter: s.Starts,
+			Clock: s.Clock, Rated: s.Kind != Casual, Match: s.Kind == Match,
 		}}
-		g.Seats = append([]played.Seat(nil), g.Seats...)
-		for i := range g.Seats { // what a seat was before is no part of the game
-			switch g.Seats[i].Who {
-			case played.Named:
-				g.Seats[i].Level = 0
-			case played.Guest:
-				g.Seats[i] = played.Seat{Who: played.Guest}
-			case played.Machine:
-				g.Seats[i].Player = 0
-			}
-		}
 		if s.Starts == byChance {
-			g.Starter = int(t.d.Seed() % 2)
+			g.Starter = int(t.Seed() % 2)
 		}
-		t.begin(g)
+		t.Begins(g)
 	}
 }
 
-// Choice is one of a row of buttons, with a second line under some.
-type Choice struct {
-	Name  ink.Words
-	Under string
-	On    bool
-}
-
-// SeatView is who plays a side: Levels are there where the computer does.
-type SeatView struct {
-	Side   string
-	Who    []Choice
-	Levels []Choice
-}
+// stands is why no game can start from what is chosen; empty where one can.
+func (s Setup) stands() string { return gamedesk.Unfit(s.Seats[:], s.Kind != Casual) }
 
 // SetupView is the page of a new game.
 type SetupView struct {
-	Seats                 [2]SeatView
-	Sizes, Starts, Clocks []Choice
-	Kinds                 []Choice
-	Each, Base, Extra     string // empty where the clock has none
-	BaseDown, BaseUp      bool   // whether there is another that way
-	ExtraDown, ExtraUp    bool
+	Seats                 [2]gamedesk.SeatView
+	Sizes, Starts, Clocks []gamedesk.Choice
+	Kinds                 []gamedesk.Choice
+	Each                  string
+	Base, Extra           gamedesk.Dial // without a value where the clock has none
 	BaseNote              string
 	Straight              bool
 	Stands                string
@@ -108,51 +79,31 @@ func Known(s four.Size) string {
 	return "first wins"
 }
 
-func typed(s string) ink.Words { return ink.Words{Typed: s} }
-
-func choices(on int, names ...string) (out []Choice) {
-	for i, n := range names {
-		out = append(out, Choice{Name: typed(n), On: i == on})
-	}
-	return out
-}
-
 // Setup is the page of a new game as it stands.
 func (t *Desk) Setup() SetupView {
 	s := t.s.Setup
-	v := SetupView{Straight: t.s.Straight, Stands: s.Stands()}
-	var sit [2]ink.Words
-	for i, seat := range s.Seats {
-		p, _ := t.book.Player(seat.Player)
-		who := []Choice{{Name: p.Name}, {Name: typed("Another")}, {Name: typed("Guest")}, {Name: typed("Computer")}}
-		at := map[played.Sitter]int{played.Named: 0, played.Guest: 2, played.Machine: 3}[seat.Who]
-		who[at].On, sit[i] = true, who[at].Name
-		v.Seats[i] = SeatView{Side: marked[t.s.Look][i], Who: who}
-		if seat.Who == played.Machine {
-			for l := range search.Levels {
-				v.Seats[i].Levels = append(v.Seats[i].Levels, Choice{Name: typed(l.Name()), Under: does(l), On: int(l) == seat.Level})
-			}
-		}
+	v := SetupView{Straight: t.s.Straight, Stands: s.stands()}
+	for i := range s.Seats {
+		v.Seats[i] = t.SeatView(i, marked[t.Look()][i], false)
+		v.Starts = append(v.Starts, gamedesk.Choice{Name: v.Seats[i].Chosen(), On: s.Starts == i})
 	}
+	v.Starts = append(v.Starts, gamedesk.Choice{Name: gamedesk.Said("By chance"), On: s.Starts == byChance})
 	for _, o := range four.Sizes {
-		v.Sizes = append(v.Sizes, Choice{Name: typed(o.Name()), Under: Known(o), On: o == s.Size})
+		v.Sizes = append(v.Sizes, gamedesk.Choice{Name: gamedesk.Said(o.Name()), Under: Known(o), On: o == s.Size})
 	}
-	v.Starts = []Choice{{Name: sit[0], On: s.Starts == 0}, {Name: sit[1], On: s.Starts == 1}, {Name: typed("By chance"), On: s.Starts == byChance}}
-	v.Clocks = choices(int(s.Clock.Kind), "None", "Per move", "Total", "Added", "Delay")
+	v.Clocks = gamedesk.Choices(int(s.Clock.Kind), clockKinds...)
 	if s.Clock.Kind == gameclock.Move {
 		v.Each = "Each move"
 	} else {
 		v.Each = "Each player"
 	}
-	v.Kinds = choices(int(s.Kind), "Casual", "Rated", "Match")
+	v.Kinds = gamedesk.Choices(int(s.Kind), "Casual", "Rated", "Match")
 	for i, under := range []string{"help allowed", "no help", "rated, two games"} {
 		v.Kinds[i].Under = under
 	}
 	if c := s.Clock; c.Timed() {
-		other := func(l []time.Duration, from time.Duration, up bool) bool { return gameclock.Step(l, from, up) != from }
-		v.Base, v.BaseDown, v.BaseUp = gameclock.Said(c.Base), other(ladder(c.Kind), c.Base, false), other(ladder(c.Kind), c.Base, true)
-		if c.Adds() {
-			v.Extra, v.ExtraDown, v.ExtraUp = gameclock.Said(c.Extra), other(extras, c.Extra, false), other(extras, c.Extra, true)
+		if v.Base = gamedesk.Dialled(ladder(c.Kind), c.Base); c.Adds() {
+			v.Extra = gamedesk.Dialled(extras, c.Extra)
 		}
 		if c.Base < tight && c.Kind != gameclock.Move {
 			v.BaseNote = "The panel takes about half a second for each move."
@@ -161,7 +112,7 @@ func (t *Desk) Setup() SetupView {
 	return v
 }
 
-// Looks are what the three are called and made of.
+// LookView is what one of the three is called and made of.
 type LookView struct {
 	Look       Look
 	Name, What string
@@ -183,9 +134,9 @@ var (
 // Equipment is the page of looks and whether the page is turned to whoever moves.
 func (t *Desk) Equipment() (of []LookView, turning bool) {
 	for i, l := range looks {
-		of = append(of, LookView{Look(i), l.name, l.what, Look(i) == t.s.Look})
+		of = append(of, LookView{Look(i), l.name, l.what, Look(i) == t.Look()})
 	}
-	return of, t.s.Turning
+	return of, t.S.Turning
 }
 
 // Lesson is a page of how to play: a board with what it shows.
@@ -203,12 +154,12 @@ var told = []struct{ title, says, moves, under, more string }{
 
 // Lesson is the page of how to play that shows, which of them it is and how many there are.
 func (t *Desk) Lesson() (l Lesson, page, pages int) {
-	of := told[t.s.Told]
+	of := told[t.S.Told]
 	moves, _ := four.Read(of.moves)
 	b, _ := four.Played(four.Standard, moves)
 	l = Lesson{Title: of.title, Says: of.says, Under: of.under, More: of.more, Board: b}
 	if b.Winner() != four.None {
-		l.Under = fmt.Sprintf(of.under, sides[t.s.Look][b.Winner()])
+		l.Under = fmt.Sprintf(of.under, sides[t.Look()][b.Winner()])
 	}
-	return l, t.s.Told, len(told)
+	return l, t.S.Told, len(told)
 }

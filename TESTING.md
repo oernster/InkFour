@@ -40,7 +40,7 @@ passed.
 |---|---|---|
 | `internal/domain`, `internal/application` | 100% | reachable with no device, no disk and no clock |
 | `internal/infrastructure` | none | it joins the shared stores to the app; the disk's own faults are the shared module's |
-| `internal/ui` | none | the drawing is proved by the golden images in `tests/fit`, the run by the tests of `ui/loop` |
+| `internal/ui` | none | the drawing is proved by the golden images in `tests/fit`, the run by `tests/run` and by the shared `ui/gameloop` tests |
 
 ## What each suite proves
 
@@ -60,7 +60,10 @@ computer that come late or fail.
 release so far opened; a log that names nobody.
 
 `internal/ui/look`: counters and empty places told apart by grey alone; a picture that is missing; every picture in SOURCES.md with its
-checksum. `internal/ui/loop`: a whole run on a fake screen, with taps, turns, the pen, the search beside it and the clock's pace.
+checksum.
+
+`tests/run`: the whole app on a fake screen, a drop with its two taps and the computer's answer. Turns, the pen, the clock's pace and a
+search that fails are proved by the shared `ui/gameloop` tests, on a small game made up for them.
 
 `tests/fit`: every kind of page in both layouts is held to its golden image, with no word cut and every place that answers large enough
 for a finger and clear of the others; the whole of a column answers at every size.

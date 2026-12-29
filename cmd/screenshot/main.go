@@ -14,6 +14,7 @@ import (
 
 	"remarkablepro-common/infrastructure/pngfile"
 	"remarkablepro-common/ui/canvas"
+	"remarkablepro-common/ui/gameroom/shots"
 	"remarkablepro-common/ui/screens"
 
 	"inkfour"
@@ -44,7 +45,7 @@ func run(out string, of []shot.Sample) error {
 	if err != nil {
 		return err
 	}
-	return shot.Each(of, paint.New(fonts, art, about), func(name string, img *image.RGBA) error {
+	return shots.Each(of, paint.New(fonts, art, about).Both, func(name string, img *image.RGBA) error {
 		path := filepath.Join(out, name+".png")
 		if err := pngfile.Save(path, img); err != nil {
 			return err

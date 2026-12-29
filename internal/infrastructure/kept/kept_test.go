@@ -6,11 +6,13 @@ import (
 	"strings"
 	"testing"
 
+	"remarkablepro-common/application/gamedesk"
+	tap "remarkablepro-common/application/gamedesk/sample"
 	"remarkablepro-common/domain/gameclock"
+	"remarkablepro-common/infrastructure/gamefiles"
 	"remarkablepro-common/testkit"
 
 	"inkfour/internal/application"
-	"inkfour/internal/application/sample"
 )
 
 func seven() uint64 { return 7 }
@@ -43,22 +45,22 @@ func (r *run) text() (out string) {
 func TestEndedAfterEveryAction(t *testing.T) {
 	t.Parallel()
 	r := opened(t, t.TempDir())
-	for _, a := range [][2]int{sample.Tap(application.GoNew, 0), sample.Tap(application.SetClock, int(gameclock.Total)), sample.Tap(application.LookFirst, 0), sample.Tap(application.Start, 0)} {
-		r.Do(application.Act(a[0]), a[1])
+	for _, a := range []tap.Tap{tap.On(gamedesk.GoNew, 0), tap.On(application.SetClock, int(gameclock.Total)), tap.On(application.LookFirst, 0), tap.On(gamedesk.Start, 0)} {
+		r.Do(a.Do, a.At)
 		r.killed()
 	}
-	r.Do(application.Resume, 0)
+	r.Do(gamedesk.Resume, 0)
 	want := ""
 	for _, c := range "44354" {
 		r.Do(application.Column, int(c-'1'))
 		want += string(c)
-		if r.killed(); r.Page() != application.Play || r.text() != want {
+		if r.killed(); r.Page() != gamedesk.Play || r.text() != want {
 			t.Fatalf("page %v with %q, want %q", r.Page(), r.text(), want)
 		}
-		r.Do(application.Resume, 0)
+		r.Do(gamedesk.Resume, 0)
 	}
-	r.Do(application.Resign, 0)
-	r.Do(application.Yes, 0)
+	r.Do(gamedesk.Resign, 0)
+	r.Do(gamedesk.Yes, 0)
 	said := r.Table().Said
 	if r.killed(); r.text() != want || r.Table().Said != said || !strings.Contains(said, "resigned") {
 		t.Errorf("%q says %q, before it said %q", r.text(), r.Table().Said, said)
@@ -84,10 +86,10 @@ func TestFilesOfEveryRelease(t *testing.T) {
 	}
 	for _, release := range releases {
 		r := opened(t, copied(t, release.Name()))
-		if r.Page() != application.Play || r.text() != "4435" || r.Note() != "" {
+		if r.Page() != gamedesk.Play || r.text() != "4435" || r.Note() != "" {
 			t.Errorf("%s opens at page %v with %q, saying %q", release.Name(), r.Page(), r.text(), r.Note())
 		}
-		if r.Do(application.GoHome, 0); r.Front().Games != "2 kept" {
+		if r.Do(gamedesk.GoHome, 0); r.Front().Games != "2 kept" {
 			t.Errorf("%s has %s", release.Name(), r.Front().Games)
 		}
 	}
@@ -100,7 +102,7 @@ func TestADamagedFile(t *testing.T) {
 		file string
 		harm func(string) string
 	}{
-		{stateFile, func(s string) string { return s[:min(100, len(s)-1)] }},
+		{gamefiles.StateFile, func(s string) string { return s[:min(100, len(s)-1)] }},
 		{"games/1.json", func(s string) string { return s[:100] }},
 		{"games/1.json", func(s string) string { return strings.Replace(s, `"Columns"`, `"Line":5,"Columns"`, 1) }},
 	} {
@@ -118,7 +120,7 @@ func TestADamagedFile(t *testing.T) {
 			t.Fatal(err)
 		}
 		r := opened(t, folder)
-		if r.Page() != application.Front || r.Note() == "" {
+		if r.Page() != gamedesk.Front || r.Note() == "" {
 			t.Errorf("%s: page %v, saying %q", c.file, r.Page(), r.Note())
 		}
 		beside, err := filepath.Glob(at + "*")
@@ -138,7 +140,7 @@ func TestTheLogNamesNobody(t *testing.T) {
 	t.Parallel()
 	folder := t.TempDir()
 	r := opened(t, folder)
-	if err := os.WriteFile(filepath.Join(folder, stateFile), []byte("{"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(folder, gamefiles.StateFile), []byte("{"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	r.killed()

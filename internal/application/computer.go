@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"remarkablepro-common/application/gamedesk"
 	"remarkablepro-common/domain/gameclock"
-	"remarkablepro-common/domain/played"
 
 	"inkfour/internal/domain/four"
 	"inkfour/internal/domain/search"
@@ -36,15 +36,12 @@ const (
 
 // Job is what the computer has to do now; false for nothing.
 func (t *Desk) Job() (Job, bool) {
-	if t.s.Page != Play || t.sit == nil || t.ask != Nothing || t.failed {
+	if !t.Thinks() {
 		return Job{}, false
 	}
-	g := t.sit.Game()
-	if at := t.sit.Turn(); g.Over() || g.Paused || g.Seats[at].Who != played.Machine {
-		return Job{}, false
-	}
-	s := g.Seats[t.sit.Turn()]
-	j := Job{Game: g.ID, Moves: len(g.Moves), Try: t.tries, Level: search.Level(s.Level), Seed: g.Seed, text: four.Texts(t.board.Moves), size: g.Set.Size}
+	g := t.Sit.Game()
+	s := t.ToMove()
+	j := Job{Game: g.ID, Moves: len(g.Moves), Try: t.Tries, Level: search.Level(s.Level), Seed: g.Seed, text: four.Texts(t.board.Moves), size: g.Set.Size}
 	b := j.Level.Budget()
 	j.Within = b.Whole + b.Part
 	if g.Clock.Timed() {
@@ -52,7 +49,7 @@ func (t *Desk) Job() (Job, bool) {
 		if g.Clock.Kind == gameclock.Move {
 			share = shareOfMove
 		}
-		j.Within = min(j.Within, g.Left[t.sit.Turn()]/share)
+		j.Within = min(j.Within, g.Left[t.Sit.Turn()]/share)
 	}
 	return j, true
 }
@@ -63,13 +60,12 @@ func (t *Desk) Took(j Job, column int, err error) {
 	if now, ok := t.Job(); !ok || now != j {
 		return
 	}
-	if t.note = ""; err != nil {
-		t.d.Log.Printf("the computer's move %d of game %d: %v", j.Moves+1, j.Game, err)
-		t.failed = true
+	if t.Says = ""; err != nil {
+		t.Faulted(err)
 		return
 	}
 	t.drop(column)
-	t.keep()
+	t.Keep()
 }
 
 // Thinker looks for the computer's moves. Its table takes 64 MB, so there is one, made when it is first needed.
@@ -91,11 +87,11 @@ func (t *Thinker) Think(j Job, halted func() bool) (column int, err error) {
 	}()
 	moves, err := four.Read(j.text)
 	if err != nil {
-		return none, err
+		return gamedesk.None, err
 	}
 	b, err := four.Played(j.size, moves)
 	if err != nil {
-		return none, err
+		return gamedesk.None, err
 	}
 	if t.table == nil {
 		t.table = search.NewTable(search.Room)

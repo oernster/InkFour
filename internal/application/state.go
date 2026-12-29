@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"remarkablepro-common/application/notebook"
+	"remarkablepro-common/application/gamedesk"
 	"remarkablepro-common/domain/gameclock"
 	"remarkablepro-common/domain/played"
 
@@ -19,24 +19,6 @@ import (
 const (
 	Name  = "InkFour"
 	Motto = "Four in a row. A world of possibilities."
-)
-
-// Page is one of the app's pages.
-type Page int
-
-const (
-	Front Page = iota
-	New
-	Play
-	Trying // moves tried apart from the game
-	Games
-	Replay
-	Players
-	Player
-	Naming
-	Equipment
-	How
-	Pages // the number of them
 )
 
 // Set is what a game of four in a row asks before it begins, kept with it. Solver is the version of the
@@ -71,7 +53,7 @@ type Setup struct {
 	Kind   Kind
 }
 
-// Look is what the board and the counters look like.
+// Look is what the board and the counters look like, by its number in what is remembered.
 type Look int
 
 const (
@@ -83,21 +65,13 @@ const (
 
 // State is what is remembered between runs beside the games and the players.
 type State struct {
-	Page Page
-	// Game is the one open, Step how many of its moves show while it is played through.
-	Game, Step int
-	Setup      Setup
-	Look       Look
-	// Straight drops a counter at the first tap; Turning turns the page to whoever moves.
-	Straight, Turning bool
-	// Player is the one looked at, whose figures are those on boards of Size with a clock or without.
-	Player int
-	Size   four.Size
-	Timed  bool
-	Filter Filter
-	// List is the page of the list showing and Told the page of how to play.
-	List, Told int
-	Tools      *notebook.Tools `json:",omitempty"`
+	gamedesk.State
+	Setup Setup
+	// Straight drops a counter at the first tap.
+	Straight bool
+	// A player's figures are those on boards of Size with a clock or without.
+	Size  four.Size
+	Timed bool
 }
 
 // The times to choose from: for a move, for a whole game and what a move adds.
@@ -141,55 +115,22 @@ func firstSetup() Setup {
 	return Setup{Seats: [2]played.Seat{{Player: 1}, {Player: 2}}, Size: four.Standard, Starts: 0}
 }
 
-// sound is a state read from a file with whatever this app could not have written put right.
-func (s State) sound() State {
-	within := func(v *int, of int) {
-		if *v < 0 || *v >= of {
-			*v = 0
-		}
+// sound puts right what was read from a file and this app could not have written.
+func (t *Desk) sound() {
+	if !t.s.Size.Offered() {
+		t.s.Size = four.Standard
 	}
-	within((*int)(&s.Page), int(Pages))
-	within((*int)(&s.Look), int(Looks))
-	within(&s.Told, len(told))
-	within(&s.Filter.Result, len(results))
-	within(&s.Filter.Kind, len(sorts))
-	within(&s.Filter.Size, len(four.Sizes)+1)
-	s.List = max(0, s.List)
-	if !s.Size.Offered() {
-		s.Size = four.Standard
+	if s := t.s.Setup; !s.sound() || !t.SoundSeats(s.Seats[:], len(s.Seats)) {
+		t.s.Setup = firstSetup()
 	}
-	if !s.Setup.sound() {
-		s.Setup = firstSetup()
-	}
-	return s
 }
 
 func (s Setup) sound() bool {
-	good := s.Size.Offered() && s.Starts >= 0 && s.Starts <= byChance && s.Kind >= 0 && s.Kind < Kinds && s.Clock.Kind >= 0 && s.Clock.Kind < gameclock.Kinds
-	for _, t := range s.Seats {
-		good = good && t.Who >= 0 && t.Who < played.Sitters && t.Level >= 0 && t.Level < int(search.Levels)
-	}
+	good := s.Size.Offered() && s.Starts >= 0 && s.Starts <= byChance && s.Kind >= 0 && s.Kind < Kinds && s.Clock.Kind >= 0 && s.Clock.Kind <= gameclock.Delay
 	if good && s.Clock.Timed() {
 		good = slices.Contains(ladder(s.Clock.Kind), s.Clock.Base) && (!s.Clock.Adds() || slices.Contains(extras, s.Clock.Extra))
 	}
 	return good
-}
-
-// Stands is why no game can start from what is chosen; empty where one can.
-func (s Setup) Stands() string {
-	one, two := s.Seats[0], s.Seats[1]
-	switch {
-	case one.Who == played.Machine && two.Who == played.Machine:
-		return "The computer plays one side only. Choose who plays the other."
-	case s.Kind == Casual:
-	case one.Who == played.Guest || two.Who == played.Guest:
-		return "A guest cannot play a rated game. Choose Casual or a name."
-	case one.Who == played.Machine || two.Who == played.Machine:
-		return "The computer plays no rated games. Choose Casual or a name."
-	case one.Player == two.Player:
-		return "Nobody can play both sides of a rated game. Choose Casual or another name."
-	}
-	return ""
 }
 
 // What a game that was kept is refused for.

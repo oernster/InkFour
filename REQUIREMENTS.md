@@ -1029,11 +1029,11 @@ The packages are under `internal/`. Phases 2 and 3 have no tests yet: those name
 | FR-002, FR-005 | `infrastructure/kept`: `TestEndedAfterEveryAction`; `application`: `TestWhatIsKept` |
 | FR-006 | the shared `application/sitting`: `TestAMoveIsPaidForAndSaved`, `TestAGameThatCannotBeKeptDoesNotStart` |
 | FR-007 | `infrastructure/kept`: `TestADamagedFile` |
-| FR-003, FR-004 | `ui/loop`: `TestThePageTurnedToTheMover`, `TestTheMenu`, `TestAboutAndTheEndOfTheRun` |
+| FR-003, FR-004 | the shared `ui/gameloop`: `TestThePageTurnedToTheMover`, `TestTheMenu`, `TestAboutAndTheEndOfTheRun` |
 | FR-009 | `application`: `TestDropsThatDoNotHappen` |
 | FR-010, FR-044, FR-045, FR-102 | `tests/fit`: `TestEveryPageFits`, by its golden images |
 | FR-011 | `tests/structural`: `TestNoTradeName` |
-| FR-012, FR-013 | `ui/loop`: `TestNotesOnAGame`, `TestClosedFromTheNotes`; the shared `ui/writing` tests |
+| FR-012, FR-013 | the shared `ui/gameloop`: `TestNotesOnAGame`, `TestClosedFromTheNotes`; the shared `ui/writing` tests |
 | FR-020 to FR-022 | `domain/four`: `TestDropsAndTheirRefusals`, `TestABoardIsNeverChanged` |
 | FR-023 to FR-028 | `domain/four`: `TestWorkedGames` |
 | FR-029, FR-031 | `domain/four`: `TestSizes`; `tests/fit`: `TestEveryPageFits` |
@@ -1041,18 +1041,18 @@ The packages are under `internal/`. Phases 2 and 3 have no tests yet: those name
 | FR-032 | `domain/four`: `TestTheTwoMakingsAgreeOnEveryPosition`, `TestTheTwoMakingsAgreeOnChanceGames`, `TestPositionsAfterEachMove` |
 | FR-040, FR-041 | `tests/fit`: `TestTheWholeColumnAnswers` |
 | FR-042, FR-043 | `application`: `TestLookingAndDropping` |
-| FR-046 | `ui/loop`: `TestADropShowsOnlyWhatChanged`, `TestWhereFramesDiffer` |
-| FR-047 | `application`: `TestThePageTurnsToWhoeverMoves`; `ui/loop`: `TestThePageTurnedToTheMover` |
+| FR-046 | the shared `ui/gameloop`: `TestAMoveShowsOnlyWhatChanged`, `TestWhereFramesDiffer` |
+| FR-047 | `application`: `TestThePageTurnsToWhoeverMoves`; the shared `ui/gameloop`: `TestThePageTurnedToTheMover` |
 | FR-048, FR-049 | `application`: `TestHowGamesEnd` |
 | FR-050 | `application`: `TestClocks`; the shared `application/sitting`: `TestPausedAndOpenedAgain` |
 | FR-055 to FR-058 | `application`: `TestWhatANewInstallOffers`, `TestChanceStarts`, `TestGamesThatCannotStart`, `TestMatchesAndGamesGivenUp` |
-| FR-060, FR-067, FR-068 | `application`: `TestAnswersThatComeLateOrFail`, `TestAThoughtIsHaltedAndFaultsAreAnswered`; `ui/loop`: `TestASearchThatFailed` |
+| FR-060, FR-067, FR-068 | `application`: `TestAnswersThatComeLateOrFail`, `TestAThoughtIsHaltedAndFaultsAreAnswered`; the shared `ui/gameloop`: `TestASearchThatFailed` |
 | FR-061 | `domain/search`: `TestEveryMoveIsLegal` |
 | FR-062 | `domain/search`: `TestABudgetUsedUp` |
 | FR-063 | `domain/search`: `TestWhatEachLevelTakesAndHolds`, `TestNoLevelHasLessTimeThanTheOneBelow` |
 | FR-064 | `application/versus`: `TestTheLadder`; `cmd/strength`, by hand |
 | FR-065 | `application`: `TestNothingIsPromisedOfALevel` |
-| FR-066 | `ui/loop`: `TestTheComputerAnswers`, `TestASearchIsHalted` |
+| FR-066 | the shared `ui/gameloop`: `TestTheComputerAnswers`, `TestASearchIsHalted` |
 | FR-069 | `domain/search`: `TestTheSameGameAgain`; `application`: `TestTheSameGameAgain` |
 | FR-070, FR-071 | `domain/search`: `TestKnownEnds`, `TestTheSearchIsHeldToTryingEverything`, `TestMirrors`, `TestATableTooSmall` |
 | FR-072 | `application/versus`: `TestWhatIsKnownOfASize`; `cmd/strength -known`, by hand |
@@ -1060,9 +1060,9 @@ The packages are under `internal/`. Phases 2 and 3 have no tests yet: those name
 | FR-078 to FR-080 | `application`: `TestTryingMoves`, `TestABranchThatIsOver` |
 | FR-085 | the shared `domain/gameclock`: `TestWhatAMoveCosts`; `application`: `TestChoosingAClock` |
 | FR-086, FR-087 | `application`: `TestClocks`, `TestTimeRunsOut` |
-| FR-088 | `ui/loop`: `TestThePaceOfAClock`; the shared `application/sitting`: `TestHowOftenAClockIsLookedAt` |
-| FR-089, FR-090 | `ui/loop`: `TestThePaceOfAClock`; the shared `application/sitting`: `TestNobodyThere` |
-| FR-095, FR-098 | `application`: `TestPlayersAndTheirFigures`, `TestNames`, `TestANameIsRubbedOut`; `ui/loop`: `TestANameIsWritten`, `TestANameIsTyped` |
+| FR-088 | the shared `ui/gameloop`: `TestThePaceOfAClock`; the shared `application/sitting`: `TestHowOftenAClockIsLookedAt` |
+| FR-089, FR-090 | the shared `ui/gameloop`: `TestThePaceOfAClock`; the shared `application/sitting`: `TestNobodyThere` |
+| FR-095, FR-098 | `application`: `TestPlayersAndTheirFigures`, `TestNames`, `TestANameIsRubbedOut`; the shared `ui/gameloop`: `TestANameIsWritten`, `TestANameIsTyped` |
 | FR-096, FR-097, FR-103 | `application`: `TestHowGamesEnd`, `TestMatchesAndGamesGivenUp` |
 | FR-099 to FR-101 | the shared `domain/rating`, `domain/played` and `application/gamebook` tests; `application`: `TestPlayersAndTheirFigures` |
 | FR-104 to FR-106 | `application`: `TestTheListOfGames` |
@@ -1084,13 +1084,13 @@ The packages are under `internal/`. Phases 2 and 3 have no tests yet: those name
 | FR-175 to FR-180 | `cmd/packpuzzles`: `TestAPuzzleIsProved`; `application`: `TestAWrongAnswer`, `TestAPuzzleOfOnesOwn`, `TestWhenItComesBack`, `TestAHint` |
 | FR-181 to FR-183 | `application`: `TestEveryLesson`, `TestEverySource`, `TestFindingAStudy` |
 | FR-190 to FR-198 | `domain/laboratory`: `TestATree`, `TestCutting`, `TestOrderAndMemory`, `TestTheBits`, `TestSizes`, `TestCounting`, `TestACountCutShort`, `TestTheFirstMove`; `application`: `TestTheExperiments` |
-| NFR-SPEED-001 to NFR-SPEED-003, NFR-CANCEL-001 | `tests/speed`, run on the tablet; `domain/search`: `TestABudgetUsedUp`; `ui/loop`: `TestASearchIsHalted` |
+| NFR-SPEED-001 to NFR-SPEED-003, NFR-CANCEL-001 | `tests/speed`, run on the tablet; `domain/search`: `TestABudgetUsedUp`; the shared `ui/gameloop`: `TestASearchIsHalted` |
 | NFR-START-001, NFR-MEMORY-001 | by hand on the tablet |
 | NFR-TOUCH-001 | `tests/fit`: `TestEveryPageFits`, `TestTheWholeColumnAnswers` |
 | NFR-LEGIBLE-001 | the shared `ui/gamepage` holds the sizes |
 | NFR-COLOUR-001, NFR-COLOUR-002 | `tests/structural`: `TestTheTreeKeepsEveryInvariant`; `ui/look`: `TestToldApartWithoutColour` |
 | NFR-DATA-001 | the shared `infrastructure/atomic` tests |
 | NFR-DATA-002 | `infrastructure/kept`: `TestFilesOfEveryRelease` |
-| NFR-AWAKE-001 | the shared `infrastructure/awake` tests; `ui/loop`: `TestThePaceOfAClock` |
+| NFR-AWAKE-001 | the shared `infrastructure/awake` tests; the shared `ui/gameloop`: `TestThePaceOfAClock` |
 | NFR-LOG-001 | the shared `infrastructure/runtime` tests; `infrastructure/kept`: `TestTheLogNamesNobody` |
 | NFR-NET-001, NFR-PROOF-001 | `tests/structural`: `TestNoNetwork`, `TestOneSourceOfProven`, `TestTheGuardsBite` |

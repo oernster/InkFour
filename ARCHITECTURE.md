@@ -18,7 +18,7 @@ approved screens are the golden images in `tests/fit/testdata`, one for each lay
 | I-8 | The search gives what trying everything gives | `TestTheSearchIsHeldToTryingEverything` in `internal/domain/search` |
 | I-9 | What is proved is told apart from what is estimated: one place in the code may say "proven" | `TestOneSourceOfProven` in `tests/structural` |
 | I-10 | An action is saved before it is shown; one that cannot be saved did not happen | `TestEndedAfterEveryAction` in `internal/infrastructure/kept`; the shared `application/sitting` tests |
-| I-11 | An answer of the computer that belongs to a position no longer there is dropped | `TestAnswersThatComeLateOrFail`; `TestASearchIsHalted` in `internal/ui/loop` |
+| I-11 | An answer of the computer that belongs to a position no longer there is dropped | `TestAnswersThatComeLateOrFail`; the shared `ui/gameloop`: `TestASearchIsHalted` |
 | I-12 | Ratings and results are worked out from the games kept, never stored beside them | the shared `application/gamebook` tests |
 | I-13 | Every page draws as its golden image; no word is cut; every place that answers a tap is large enough and lies on no other | `tests/fit` |
 | I-14 | The two sides differ without their colours and without their marks, by grey alone | `TestToldApartWithoutColour` in `internal/ui/look` |
@@ -40,8 +40,7 @@ internal/infrastructure/
   kept                      where games, players, notes and state are kept
 internal/ui/
   look                      the three looks: boards and counters at any size, in colour or as a ghost
-  paint                     every page in both layouts; each frame carries the places that answer a tap
-  loop                      the run: turns, taps, the pen, the clock and the search beside them
+  paint                     the board and the pages that are this game's own, in both layouts, on the shared pages
   shot                      one of each kind of page, for the golden images and the pictures
 cmd/inkfour                 the composition root
 cmd/genicon                 the launcher icon, from assets/app-icon.png
@@ -75,7 +74,7 @@ the memory aside costs up to half a second once.
 
 ### 3.3 A tap
 
-One goroutine, `ui/loop`, owns the desk and the screen. A frame records the places on it that answer as it is drawn, so what is
+One goroutine, the shared `ui/gameloop`, owns the desk and the screen. A frame records the places on it that answer as it is drawn, so what is
 drawn and what answers cannot differ. `Desk.Do` takes the act, the shared `sitting` saves what came of it, then the page is drawn from a
 fresh view. After a drop only the parts of the page that changed are shown again.
 
@@ -109,13 +108,15 @@ kept, its name ending in `.unread`; the front page says so.
 | `domain/played`, `infrastructure/gamefiles` | a game as it is kept, whatever its rules; the files of games and players |
 | `application/gamebook`, `domain/rating` | the players with their figures and ratings, worked out from the games |
 | `application/sitting`, `domain/gameclock` | a game being played: clocks, taking back, pausing, every action saved first |
-| `ui/gamepage`, `ui/spots` | the head and foot of a page, seats, buttons, signs, the menu; what is drawn is what answers |
+| `application/gamedesk` | what every board game's app does the same: its pages, players, names, lists, questions and what it remembers |
+| `ui/gameroom`, `ui/gamepage`, `ui/spots` | every page that is the same in such an app; the head and foot of a page, seats, buttons, signs, the menu; what is drawn is what answers |
+| `ui/gameloop` | the run: turns, taps, the pen, the clock and the search beside them |
 | `application/notebook`, `ui/writing`, `domain/ink`, `infrastructure/notebooks` | notes by hand; names written by hand |
 | `ui/keys`, `domain/letters` | a name typed |
 | `infrastructure/launch`, `statefile`, `awake`, `genicon`, `pngfile` | the start, the state kept, staying awake while a clock runs, the launcher icon, the pictures |
 | `domain/surface`, `infrastructure/qtfb` | the screen: turns, taps, the pen and parts shown again |
 | `ui/canvas`, `ui/theme`, `ui/screens` | drawing, the pure hues, About and the licence |
-| `testkit`, `archtest` | golden images, the fake screen, the guards |
+| `testkit`, `testkit/deskkit`, `archtest` | golden images, the fake screen with a whole app on it, the guards |
 | `gate.ps1`, `build-app.ps1`, `deploy-app.ps1` and their `.sh` twins | what the scripts here run |
 
 ## 5. Design decisions

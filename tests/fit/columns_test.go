@@ -4,6 +4,8 @@ import (
 	"image"
 	"testing"
 
+	"remarkablepro-common/application/gamedesk"
+	tap "remarkablepro-common/application/gamedesk/sample"
 	"remarkablepro-common/domain/surface"
 	"remarkablepro-common/ui/spots"
 
@@ -13,7 +15,7 @@ import (
 	"inkfour/internal/ui/look"
 )
 
-func never(application.Act) bool { return false }
+func never(gamedesk.Act) bool { return false }
 
 // FR-040 and FR-041: on every size in both layouts the board is on the page with a cell no smaller than a target;
 // a tap anywhere on a column, from the arrow over it to the number under it, is that column.
@@ -23,7 +25,7 @@ func TestTheWholeColumnAnswers(t *testing.T) {
 	by := painters(t)
 	for n, size := range four.Sizes {
 		k := sample.New()
-		k.Chooses(sample.Tap(application.SetSize, n))
+		k.Chooses(tap.On(application.SetSize, n))
 		for _, l := range []surface.Layout{surface.Landscape, surface.Portrait} {
 			d := by.For(l).Page(k.Desk)
 			columns, next := 0, 0
