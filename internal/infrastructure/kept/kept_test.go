@@ -1,0 +1,148 @@
+package kept
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"remarkablepro-common/domain/gameclock"
+	"remarkablepro-common/testkit"
+
+	"inkfour/internal/application"
+	"inkfour/internal/application/sample"
+)
+
+func seven() uint64 { return 7 }
+
+// run is the app on files, which a test may end at any moment by opening another on them.
+type run struct {
+	t      *testing.T
+	folder string
+	clock  *testkit.Clock
+	log    testkit.Log
+	*application.Desk
+}
+
+func opened(t *testing.T, folder string) *run {
+	r := &run{t: t, folder: folder, clock: testkit.NewClock()}
+	r.killed()
+	return r
+}
+
+func (r *run) killed() { r.Desk = application.Open(In(r.folder, r.clock.Now, seven, &r.log)) }
+
+func (r *run) text() (out string) {
+	for _, c := range r.Table().Board.Moves {
+		out += string(rune('1' + c))
+	}
+	return out
+}
+
+// FR-002 and FR-005: whatever was done last is there after the app was ended at once, once and no more.
+func TestEndedAfterEveryAction(t *testing.T) {
+	t.Parallel()
+	r := opened(t, t.TempDir())
+	for _, a := range [][2]int{sample.Tap(application.GoNew, 0), sample.Tap(application.SetClock, int(gameclock.Total)), sample.Tap(application.LookFirst, 0), sample.Tap(application.Start, 0)} {
+		r.Do(application.Act(a[0]), a[1])
+		r.killed()
+	}
+	r.Do(application.Resume, 0)
+	want := ""
+	for _, c := range "44354" {
+		r.Do(application.Column, int(c-'1'))
+		want += string(c)
+		if r.killed(); r.Page() != application.Play || r.text() != want {
+			t.Fatalf("page %v with %q, want %q", r.Page(), r.text(), want)
+		}
+		r.Do(application.Resume, 0)
+	}
+	r.Do(application.Resign, 0)
+	r.Do(application.Yes, 0)
+	said := r.Table().Said
+	if r.killed(); r.text() != want || r.Table().Said != said || !strings.Contains(said, "resigned") {
+		t.Errorf("%q says %q, before it said %q", r.text(), r.Table().Said, said)
+	}
+}
+
+// copied is a folder that holds what a release kept.
+func copied(t *testing.T, release string) string {
+	t.Helper()
+	to := t.TempDir()
+	if err := os.CopyFS(to, os.DirFS(filepath.Join("testdata", release))); err != nil {
+		t.Fatal(err)
+	}
+	return to
+}
+
+// NFR-DATA-002: what each release kept opens in this one.
+func TestFilesOfEveryRelease(t *testing.T) {
+	t.Parallel()
+	releases, err := os.ReadDir("testdata")
+	if err != nil || len(releases) == 0 {
+		t.Fatal(len(releases), err)
+	}
+	for _, release := range releases {
+		r := opened(t, copied(t, release.Name()))
+		if r.Page() != application.Play || r.text() != "4435" || r.Note() != "" {
+			t.Errorf("%s opens at page %v with %q, saying %q", release.Name(), r.Page(), r.text(), r.Note())
+		}
+		if r.Do(application.GoHome, 0); r.Front().Games != "2 kept" {
+			t.Errorf("%s has %s", release.Name(), r.Front().Games)
+		}
+	}
+}
+
+// FR-007 and FR-030: a file that is damaged or tells of a rule there is not is set aside, not lost.
+func TestADamagedFile(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		file string
+		harm func(string) string
+	}{
+		{stateFile, func(s string) string { return s[:min(100, len(s)-1)] }},
+		{"games/1.json", func(s string) string { return s[:100] }},
+		{"games/1.json", func(s string) string { return strings.Replace(s, `"Columns"`, `"Line":5,"Columns"`, 1) }},
+	} {
+		folder := copied(t, "1.0.0")
+		at := filepath.Join(folder, filepath.FromSlash(c.file))
+		body, err := os.ReadFile(at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		harmed := c.harm(string(body))
+		if harmed == string(body) {
+			t.Fatalf("%s was not harmed", c.file)
+		}
+		if err := os.WriteFile(at, []byte(harmed), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		r := opened(t, folder)
+		if r.Page() != application.Front || r.Note() == "" {
+			t.Errorf("%s: page %v, saying %q", c.file, r.Page(), r.Note())
+		}
+		beside, err := filepath.Glob(at + "*")
+		kept := false
+		for _, b := range beside {
+			body, readErr := os.ReadFile(b)
+			kept = kept || readErr == nil && string(body) == harmed
+		}
+		if err != nil || !kept {
+			t.Errorf("%s was not kept: %q, %v", c.file, beside, err)
+		}
+	}
+}
+
+// NFR-LOG-001: no player's name reaches the log.
+func TestTheLogNamesNobody(t *testing.T) {
+	t.Parallel()
+	folder := t.TempDir()
+	r := opened(t, folder)
+	if err := os.WriteFile(filepath.Join(folder, stateFile), []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r.killed()
+	if !r.log.Says("remembered") || r.log.Says("Player") {
+		t.Error("the log does not say what happened, else it names a player")
+	}
+}

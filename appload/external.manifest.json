@@ -1,0 +1,8 @@
+{
+  "id": "inkfour",
+  "name": "InkFour",
+  "description": "A four in a row companion: two people or the computer, clocks, kept games and local ratings.",
+  "application": "inkfour",
+  "qtfb": true,
+  "supportsRotation": true
+}
