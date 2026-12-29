@@ -124,6 +124,12 @@ After a reMarkable software update, AppLoad has to be
 - [TESTING.md](TESTING.md): the gate and what each suite proves
 - [DEVELOPMENT.md](DEVELOPMENT.md): working on it from source
 
+## Room on the tablet
+
+InkFour takes about 10 MB. InkFoundry keeps the old copy until an update is in place, so an update needs about twice that for a moment.
+
+Your games and notes are kept as well and grow slowly: less than 0.1 MB when measured. It does not watch the room left, so about 50 MB free is a sensible amount.
+
 ## Supporting the project
 
 InkFour is free and stays free. There is no paid tier, no licence key and no
