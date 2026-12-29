@@ -177,7 +177,8 @@ in the portrait layout for codes 0 and 3.
 Acceptance: a test per page turns a fake screen, then taps a control of the new layout; a shown preview is still shown.
 
 **FR-004 Corner menu** (Must, phase 1)
-InkFour shall offer in the shared corner menu About, Licence, Close InkFour and Back.
+InkFour shall offer in the shared corner menu, which opens over the page showing: Back, About, Licence and Close
+InkFour.
 Acceptance: Close returns to the tablet's interface; the game is in the list of games.
 
 **FR-005 Every action saved at once** (Must, phase 1)

@@ -114,29 +114,23 @@ func (p *Painter) Fault(title, detail string) Drawn {
 
 const corner = 76 // from the right edge to the middle of the menu's bars
 
-// Menu is the shared screens in this layout with the menu over the page that under draws.
-func (p *Painter) Menu(under func() *image.RGBA, labels []string) screens.Drawer {
+// Menu is the shared screens in this layout with a menu of labels.
+func (p *Painter) Menu(labels []string) screens.Drawer {
 	size := image.Pt(p.shared.Width, p.shared.Height)
-	s := shown{Painter: p.Painter, at: p.shared, fonts: p.fonts, under: under, labels: labels}
-	s.at.Menu = gamepage.MenuRows(size, len(labels))
+	s := shown{Painter: p.Painter, at: p.shared, labels: labels}
+	s.at.Menu = screens.MenuRows(size, len(labels))
 	return s
 }
 
 type shown struct {
 	*screens.Painter
 	at     screens.Geometry
-	fonts  *canvas.Fonts
-	under  func() *image.RGBA
 	labels []string
 }
 
 func (s shown) Shared() screens.Geometry { return s.at }
 
-func (s shown) Menu() *image.RGBA {
-	frame := s.under()
-	gamepage.Menu(s.fonts, frame, s.labels)
-	return frame
-}
+func (s shown) Menu(under *image.RGBA) *image.RGBA { return s.Painter.Menu(under, s.labels) }
 
 func (s shown) Story(v story.View, n int) *image.RGBA {
 	return s.Painter.Story(v, n, screens.BackLabel)

@@ -72,7 +72,7 @@ func (t turned) Shared() screens.Geometry {
 
 func (t turned) StoryPages(v story.View) int { return t.of.StoryPages(v) }
 
-func (t turned) Menu() *image.RGBA                       { return half(t.of.Menu()) }
+func (t turned) Menu(under *image.RGBA) *image.RGBA      { return half(t.of.Menu(under)) }
 func (t turned) About(a screens.About) *image.RGBA       { return half(t.of.About(a)) }
 func (t turned) Story(v story.View, n int) *image.RGBA   { return half(t.of.Story(v, n)) }
 func (t turned) Licence(v story.View, n int) *image.RGBA { return half(t.of.Licence(v, n)) }

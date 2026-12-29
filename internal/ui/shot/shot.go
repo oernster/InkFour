@@ -31,8 +31,7 @@ type Sample struct {
 func (s Sample) Draw(p *paint.Painter) paint.Drawn {
 	d := p.Page(s.Desk)
 	if s.Menu {
-		under := func() *image.RGBA { return d.Frame }
-		d.Frame = p.Menu(under, []string{screens.BackLabel, "About", "Licence", screens.CloseLabel(application.Name)}).Menu()
+		d.Frame = p.Menu([]string{screens.BackLabel, "About", "Licence", screens.CloseLabel(application.Name)}).Menu(d.Frame)
 	}
 	return d
 }

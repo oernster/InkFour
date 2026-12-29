@@ -11,13 +11,13 @@ import (
 	"remarkablepro-common/domain/gameclock"
 	"remarkablepro-common/domain/surface"
 	"remarkablepro-common/testkit"
-	"remarkablepro-common/ui/gamepage"
+	"remarkablepro-common/ui/screens"
 
 	"inkfour/internal/application"
 	"inkfour/internal/application/sample"
 )
 
-func rows(size image.Point, n int) []image.Rectangle { return gamepage.MenuRows(size, n) }
+func rows(size image.Point, n int) []image.Rectangle { return screens.MenuRows(size, n) }
 
 var tap = sample.Tap
 
@@ -79,7 +79,7 @@ func TestAboutAndTheEndOfTheRun(t *testing.T) {
 	n := r.panel.now().whole
 	r.menu(about, plain)
 	r.sees("About", func(s seen) bool { return s.whole == n+2 })
-	r.panel.Tap(middle(r.panel.of.painters.For(surface.Landscape).Menu(nil, nil).Shared().AboutBack))
+	r.panel.Tap(middle(r.panel.of.painters.For(surface.Landscape).Menu(nil).Shared().AboutBack))
 	s := r.sees("the menu again", func(s seen) bool { return s.whole == n+3 })
 	r.panel.Tap(middle(rows(s.size, plain)[about+1]))
 	r.sees("the licence", func(s seen) bool { return s.whole == n+4 })
@@ -99,7 +99,7 @@ func TestThePageTurnedToTheMover(t *testing.T) {
 	r.menu(0, plain+1)
 	r.menu(about+1, plain+1)
 	s := r.sees("About", func(s seen) bool { return s.whole >= 5 })
-	g := r.panel.of.painters.For(surface.Landscape).Menu(nil, nil).Shared()
+	g := r.panel.of.painters.For(surface.Landscape).Menu(nil).Shared()
 	r.panel.Tap(opposite(middle(g.AboutBack), s.size))
 	r.sees("the menu again", func(s seen) bool { return s.whole >= 6 })
 	r.panel.Tap(r.at(s, middle(rows(s.size, plain+1)[about+2])))

@@ -28,7 +28,7 @@ func (l *Loop) tap(ctx context.Context, at image.Point) (gone bool) {
 	well := l.guard(func() {
 		switch s.Act {
 		case application.Menu:
-			l.boxes.Aside(func() { gone = l.menu(ctx) })
+			l.boxes.Aside(func() { gone = l.menu(ctx, l.over, l.desk.Turned()) })
 		case application.Notes:
 			gone = l.notes(ctx)
 		case application.MoveNow:
@@ -45,17 +45,23 @@ func (l *Loop) tap(ctx context.Context, at image.Point) (gone bool) {
 	return gone
 }
 
-// menu shows the corner menu over the page; the clocks stand meanwhile. gone reports that the run is over.
-func (l *Loop) menu(ctx context.Context) (gone bool) {
+// over is the menu over the page of the game, before it is turned.
+func (l *Loop) over(s screens.Session) screens.Session {
+	s.Under = func() *image.RGBA { return l.painter().Page(l.desk).Frame }
+	return s
+}
+
+// menu shows the corner menu over a page, turned with it for whoever sits at the other side; the clocks stand
+// meanwhile. gone reports that the run is over.
+func (l *Loop) menu(ctx context.Context, over screens.Over, other bool) (gone bool) {
 	acts, extras := l.desk.Extras()
 	labels := append(append([]string{screens.BackLabel}, extras...), "About", "Licence", screens.CloseLabel(application.Name))
 	l.desk.Stands(true)
 	l.settles()
-	s := l.session()
+	s := over(l.session())
 	s.Drawer = func() screens.Drawer {
-		p := l.painter()
-		of := p.Menu(func() *image.RGBA { return p.Page(l.desk).Frame }, labels)
-		if l.desk.Turned() {
+		of := l.painter().Menu(labels)
+		if other {
 			return turned{of}
 		}
 		return of
@@ -76,10 +82,11 @@ func (l *Loop) menu(ctx context.Context) (gone bool) {
 // notes has the notes of the game showing written until the reader leaves them.
 func (l *Loop) notes(ctx context.Context) (gone bool) {
 	s := l.session()
-	s.Drawer = func() screens.Drawer { return l.painter().Menu(nil, nil) }
+	s.Drawer = func() screens.Drawer { return l.painter().Menu(nil) }
 	l.boxes.Aside(func() {
 		gone = writing.Pad{
-			Screen: l.t.Screen, Session: s, Menu: l.menu,
+			Screen: l.t.Screen, Session: s,
+			Menu:   func(ctx context.Context, over screens.Over) bool { return l.menu(ctx, over, false) },
 			Drawer: func(at surface.Layout) writing.Drawer { return l.painters.For(at).Notes() },
 			Fault:  func(detail string) *image.RGBA { return l.painter().Fault(Fault, detail).Frame },
 		}.Run(ctx, l.desk.Write())
