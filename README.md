@@ -58,7 +58,7 @@ old; the clock itself is not. When nobody has touched the tablet for five minute
 A rating is worked out on this tablet from its own games. It says nothing beyond them. Games against the computer
 change no rating.
 
-It asks for no account, uses no AI service and never opens a network connection.
+It asks for no account, has no active AI in the software and never opens a network connection.
 
 ## Built with
 
